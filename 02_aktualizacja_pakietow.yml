@@ -1,0 +1,22 @@
+---
+- name: Aktualizacja pakietów
+  hosts: maszyny-ubuntu
+  become: yes
+  serial: 1               # jeden serwer naraz, żeby nie wyłączyć całego klastra RabbitMQ
+  any_errors_fatal: true  # błąd na jednym serwerze zatrzymuje aktualizację kolejnych
+  tasks:
+    - name: Aktualizacja pakietów
+      ansible.builtin.apt:
+        update_cache: yes
+        upgrade: safe
+
+    - name: Sprawdzenie czy RabbitMQ działa po aktualizacji
+      ansible.builtin.command: systemctl is-active rabbitmq-server
+      register: rabbit
+      until: rabbit.stdout == 'active'
+      retries: 6
+      delay: 10
+      changed_when: false
+
+    - name: Zapis daty aktualizacji na serwerze
+      ansible.builtin.shell: date '+%Y-%m-%d %H:%M' > /var/log/ostatnia_aktualizacja.txt
