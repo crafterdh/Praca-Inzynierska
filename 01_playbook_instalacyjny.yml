@@ -1,0 +1,90 @@
+---
+- name: Instalacja RabbitMQ i podstawowych pakietów
+  hosts: maszyny-ubuntu
+  become: yes
+  vars:
+    rabbitmq_erlang_cookie: "9e8315ca8859ff48253cc92a2d3bc2e721de3185"
+
+  tasks:
+    - name: Instalacja podstawowych pakietów
+      ansible.builtin.apt:
+        update_cache: yes
+        name: [curl, vim, rabbitmq-server]
+        state: present
+
+    - name: Węzły w /etc/hosts (adresy prywatne)
+      ansible.builtin.blockinfile:
+        path: /etc/hosts
+        block: |
+          {% for h in groups['maszyny-ubuntu'] %}
+          {{ hostvars[h].ansible_default_ipv4.address }} {{ h }}
+          {% endfor %}
+
+    - name: Włączenie panelu management
+      ansible.builtin.command: rabbitmq-plugins enable --offline rabbitmq_management
+      register: plugin
+      changed_when: "'unchanged' not in plugin.stdout"
+      notify: Restart rabbitmq
+
+    - name: Ten sam Erlang cookie na wszystkich węzłach
+      ansible.builtin.copy:
+        dest: /var/lib/rabbitmq/.erlang.cookie
+        content: "{{ rabbitmq_erlang_cookie }}"
+        owner: rabbitmq
+        group: rabbitmq
+        mode: "0400"
+      no_log: true
+      notify: Restart rabbitmq
+
+    - name: Uruchomienie i włączenie Rabbitmq przy starcie
+      ansible.builtin.service:
+        name: rabbitmq-server
+        state: started
+        enabled: yes
+  handlers:
+    - name: Restart rabbitmq
+      ansible.builtin.service:
+        name: rabbitmq-server
+        state: restarted
+
+- name: Łączenie węzłów w klaster Rabitmq
+  hosts: maszyny-ubuntu:!Ubuntu-serwer-1
+  become: yes
+  vars:
+    seed_node: "rabbit@Ubuntu-serwer-1"
+
+  tasks:
+    - name: Sprawdzenie, czy węzeł jest już w klastrze
+      ansible.builtin.command: rabbitmqctl cluster_status
+      register: status
+      changed_when: false
+
+    - name: Dołączenie do klastra (pomijane, jeśli już dołączony)
+      ansible.builtin.shell: |
+        set -e
+        rabbitmqctl stop_app
+        rabbitmqctl reset
+        rabbitmqctl join_cluster {{ seed_node }}
+        rabbitmqctl start_app
+      when: seed_node not in status.stdout
+
+- name: Dodanie użytkownika admin RabbitMQ
+  hosts: Ubuntu-serwer-1
+  become: yes
+  vars:
+    rabbitmq_admin_password: "Do43Tup"
+
+  tasks:
+    - name: Lista użytkowników
+      ansible.builtin.command: rabbitmqctl list_users
+      register: users
+      changed_when: false
+
+    - name: Utworzenie użytkownika admin (pomijane, jeśli już istnieje)
+      ansible.builtin.shell: |
+        set -e
+        rabbitmqctl add_user admin {{ rabbitmq_admin_password | quote }}
+        rabbitmqctl set_user_tags admin administrator
+        rabbitmqctl set_permissions -p / admin ".*" ".*" ".*"
+      no_log: true
+      when: "'admin' not in users.stdout"
