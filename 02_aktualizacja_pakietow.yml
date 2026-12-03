@@ -10,6 +10,15 @@
         update_cache: yes
         upgrade: safe
 
+    - name: Sprawdzenie czy serwer wymaga restartu
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required
+
+    - name: Restart serwera (tylko jeśli jest wymagany)
+      ansible.builtin.reboot:
+      when: reboot_required.stat.exists
+
     - name: Sprawdzenie czy RabbitMQ działa po aktualizacji
       ansible.builtin.command: systemctl is-active rabbitmq-server
       register: rabbit

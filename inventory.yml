@@ -1,12 +1,12 @@
 ---
 maszyny-ubuntu:
   hosts:
-    Ubuntu_serwer_1:
-      ansible_host: 16.171.224.14
-    Ubuntu_serwer_2:
-      ansible_host: 13.63.154.111
-    Ubuntu_serwer_3:
-      ansible_host: 13.48.29.215
+    Ubuntu-serwer-1:
+      ansible_host: 51.20.72.183
+    Ubuntu-serwer-2:
+      ansible_host: 16.170.143.217
+    Ubuntu-serwer-3:
+      ansible_host: 51.20.142.228
   vars:
     ansible_user: ubuntu
     ansible_ssh_private_key_file: keys/Krzysztof-key.pem

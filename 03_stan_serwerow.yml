@@ -1,0 +1,54 @@
+---
+- name: Zbieranie danych z serwerów
+  hosts: maszyny-ubuntu
+  become: yes
+  tasks:
+    - name: Liczba pakietów do aktualizacji
+      ansible.builtin.shell: apt list --upgradable 2>/dev/null | tail -n +2 | wc -l
+      register: upgrades
+      changed_when: false
+
+    - name: Stan usługi RabbitMQ
+      ansible.builtin.command: systemctl is-active rabbitmq-server
+      register: rabbit
+      changed_when: false
+      failed_when: false
+
+    - name: Odczyt daty ostatniej aktualizacji z serwera
+      ansible.builtin.command: cat /var/log/ostatnia_aktualizacja.txt
+      register: data_aktualizacji
+      changed_when: false
+      failed_when: false
+
+    - name: Zapamiętanie danych do tabeli
+      ansible.builtin.set_fact:
+        stan_hostname: "{{ ansible_facts.hostname }}"
+        stan_ip_prywatne: "{{ ansible_facts.default_ipv4.address | default('brak') }}"
+        stan_ip_publiczne: "{{ ansible_host }}"
+        stan_system: "{{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }}"
+        stan_aktualizacje: "{{ upgrades.stdout | trim }}"
+        stan_ostatnia_aktualizacja: "{{ data_aktualizacji.stdout | trim if data_aktualizacji.rc == 0 else 'brak danych' }}"
+        stan_rabbitmq: "{{ 'działa' if rabbit.stdout | trim == 'active' else 'nie działa (' ~ (rabbit.stdout | trim) ~ ')' }}"
+
+- name: Zapis tabeli na kontrolerze
+  hosts: localhost
+  connection: local
+  become: no
+  gather_facts: no
+  tasks:
+    - name: Zapis stan_serwerow.md
+      ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/stan_serwerow.md"
+        content: |
+          Data wygenerowania: {{ now(fmt='%Y-%m-%d %H:%M') }}
+
+          | Hostname | IP prywatne | IP publiczne | System | Pakiety do aktualizacji | Ostatnia aktualizacja | RabbitMQ |
+          |----------|-------------|--------------|--------|-------------------------|-----------------------|----------|
+          {% for h in groups['maszyny-ubuntu'] %}
+          | {{ hostvars[h].stan_hostname | default(h) }} | {{ hostvars[h].stan_ip_prywatne | default('brak') }} | {{ hostvars[h].stan_ip_publiczne | default(hostvars[h].ansible_host) }} | {{ hostvars[h].stan_system | default('brak') }} | {{ hostvars[h].stan_aktualizacje | default('brak') }} | {{ hostvars[h].stan_ostatnia_aktualizacja | default('brak') }} | {{ hostvars[h].stan_rabbitmq | default('serwer niedostępny') }} |
+          {% endfor %}
+
+    - name: Zapis tabeli
+      ansible.builtin.command: cat "{{ playbook_dir }}/stan_serwerow.md"
+      register: tabela
+      changed_when: false
