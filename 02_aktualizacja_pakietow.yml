@@ -2,8 +2,8 @@
 - name: Aktualizacja pakietów
   hosts: maszyny-ubuntu
   become: yes
-  serial: 1               # jeden serwer naraz, żeby nie wyłączyć całego klastra RabbitMQ
-  any_errors_fatal: true  # błąd na jednym serwerze zatrzymuje aktualizację kolejnych
+  serial: 1
+  any_errors_fatal: true
   tasks:
     - name: Aktualizacja pakietów
       ansible.builtin.apt:

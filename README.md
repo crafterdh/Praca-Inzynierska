@@ -14,7 +14,7 @@ keys/                          klucze SSH
 stan_serwerow.md               tabela ze stanem serwerów (tworzy ją playbook 03)
 ```
 
-# Środowisko AWS – 3 serwery Ubuntu
+# Środowisko AWS 3 serwery Ubuntu
 
 ## Cel
 
@@ -60,7 +60,7 @@ Wszystkie trzy instancje zostały uruchomione w regionie `eu-north-1`, w strefie
 
 Adresy prywatne są nadawane automatycznie z podsieci `10.0.1.0/24` i służą maszynom do komunikacji między sobą (w tym do klastra RabbitMQ). Nie trzeba ich nigdzie wpisywać, bo Ansible pobiera je sam z faktów o maszynie. Adres prywatny danej maszyny można sprawdzić poleceniem `hostname -I`.
 
-## Security Group – ubuntu-security
+## Security Group  ubuntu-security
 
 Ta sama Security Group powinna być przypisana do wszystkich trzech instancji.
 
@@ -237,7 +237,7 @@ Zalecana kolejność pracy: najpierw `02_aktualizacja_pakietow.yml`, potem `03_s
 Panel działa na porcie 15672 każdego węzła, ale ten port nie jest otwarty w Security Group. Używam pewnego sposobu dostępu, za pomocą tunelu SSH, który nie wymaga żadnych zmian w AWS i szyfruje ruch:
 
 ```bash
-ssh -i keys/Krzysztof-key.pem -L 15672:localhost:15672 ubuntu@16.16.27.162 -N
+ssh -i keys/Krzysztof-key.pem -L 15672:localhost:15672 ubuntu@{ip_serwera_ubuntu} -N
 ```
 
 Okno z tunelem należy zostawić otwarte, a w przeglądarce wejść na adres `http://localhost:15672` i zalogować się użytkownikiem `admin`.

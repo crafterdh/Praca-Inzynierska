@@ -72,7 +72,7 @@
   hosts: Ubuntu-serwer-1
   become: yes
   vars:
-    rabbitmq_admin_password: "Do43Tup"
+    rabbitmq_admin_password: "pDo43Tu"
 
   tasks:
     - name: Lista użytkowników
@@ -87,4 +87,4 @@
         rabbitmqctl set_user_tags admin administrator
         rabbitmqctl set_permissions -p / admin ".*" ".*" ".*"
       no_log: true
-      when: "'admin' not in users.stdout"
+      when: users.stdout is not search('^admin\s', multiline=True)
