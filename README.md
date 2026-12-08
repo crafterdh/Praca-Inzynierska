@@ -24,7 +24,7 @@ Uruchomienie trzech maszyn wirtualnych Ubuntu 24.04 LTS w jednej sieci AWS VPC. 
 
 | Element | Wartość |
 |---|---|
-| Region AWS | `eu-north-1` (Europe – Stockholm) |
+| Region AWS | `eu-north-1` (Europe - Stockholm) |
 | VPC | `vpc-0b9a4452d9800d87a` (Sieć-vpc) |
 | CIDR VPC | `10.0.0.0/16` |
 | Publiczna podsieć | `subnet-072896c7d7f9a4db0` (Sieć-public-subnet) |
@@ -54,9 +54,9 @@ Wszystkie trzy instancje zostały uruchomione w regionie `eu-north-1`, w strefie
 
 | Nazwa | Instance ID | System | Typ | RAM | Publiczny IPv4 |
 |---|---|---|---|---|---|
-| Ubuntu Serwer 1 | `i-0bcfaab0204af4067` | Ubuntu Server 24.04 LTS | t3.micro | 1 GiB | `16.16.27.162` |
-| Ubuntu Serwer 2 | `i-08636b8b019b2f1dc` | Ubuntu Server 24.04 LTS | t3.micro | 1 GiB | `13.62.20.47` |
-| Ubuntu Serwer 3 | `i-07fa981db687c1dd0` | Ubuntu Server 24.04 LTS | t3.micro | 1 GiB | `51.20.44.242` |
+| Ubuntu Serwer 1 | `i-0bcfaab0204af4067` | Ubuntu Server 24.04 LTS | t3.micro | 1 GiB | `(publiczne_ip_serwera_1)` |
+| Ubuntu Serwer 2 | `i-08636b8b019b2f1dc` | Ubuntu Server 24.04 LTS | t3.micro | 1 GiB | `(publiczne_ip_serwera_2)` |
+| Ubuntu Serwer 3 | `i-07fa981db687c1dd0` | Ubuntu Server 24.04 LTS | t3.micro | 1 GiB | `(publiczne_ip_serwera_3)` |
 
 Adresy prywatne są nadawane automatycznie z podsieci `10.0.1.0/24` i służą maszynom do komunikacji między sobą (w tym do klastra RabbitMQ). Nie trzeba ich nigdzie wpisywać, bo Ansible pobiera je sam z faktów o maszynie. Adres prywatny danej maszyny można sprawdzić poleceniem `hostname -I`.
 
@@ -68,7 +68,7 @@ Ta sama Security Group powinna być przypisana do wszystkich trzech instancji.
 
 | Typ | Protokół / port | Źródło | Przeznaczenie |
 |---|---|---|---|
-| SSH | TCP / 22 | `93.174.27.158/32` | SSH z komputera administratora |
+| SSH | TCP / 22 | `(ip_administratora_sieci)/32` | SSH z komputera administratora |
 | SSH | TCP / 22 | `sg-0d60812edc24677ec` | SSH pomiędzy instancjami |
 | All ICMP - IPv4 | ICMP / All | `sg-0d60812edc24677ec` | Ping pomiędzy instancjami |
 | Custom TCP | TCP / 4369 | `sg-0d60812edc24677ec` | RabbitMQ: epmd (wykrywanie węzłów) |
@@ -76,7 +76,7 @@ Ta sama Security Group powinna być przypisana do wszystkich trzech instancji.
 | Custom TCP | TCP / 35672-35682 | `sg-0d60812edc24677ec` | RabbitMQ: narzędzia CLI |
 | Custom TCP | TCP / 5672 | `sg-0d60812edc24677ec` | RabbitMQ: AMQP (klienci) |
 
-**Adres `93.174.27.158/32` musi być aktualnym publicznym adresem IP komputera administratora.** Jeśli adres się zmieni, należy zaktualizować regułę SSH.
+**Adres `(ip_administratora_sieci)/32` musi być aktualnym publicznym adresem IP komputera administratora.** Jeśli adres się zmieni, należy zaktualizować regułę SSH.
 
 Bez reguł dla portów 4369 i 25672 węzły RabbitMQ nie połączą się w klaster. Panel zarządzania (port 15672) nie jest otwarty w Security Group, dostęp do niego opisano w sekcji o panelu RabbitMQ.
 
@@ -86,7 +86,7 @@ Bez reguł dla portów 4369 i 25672 węzły RabbitMQ nie połączą się w klast
 |---|---|---|
 | All traffic | All | `0.0.0.0/0` |
 
-Nie należy otwierać SSH dla całego Internetu (`0.0.0.0/0`).** Dostęp administracyjny powinien być ograniczony do zaufanego adresu IP.
+Nie powinno się otwierać SSH dla całego Internetu (`0.0.0.0/0`). Dostęp administracyjny powinien być ograniczony do zaufanego adresu IP.
 
 ## Tworzenie instancji EC2
 
@@ -210,7 +210,7 @@ Dla każdego serwera playbook wykonuje po kolei:
 
 ## 03_stan_serwerow.yml
 
-Playbook tylko odczytuje dane z serwerów (niczego nie instaluje i nie odświeża cache apt) i zapisuje tabelę w pliku `stan_serwerow.md` w katalogu projektu. Tabela jest również wypisywana na terminalu.
+Playbook tylko odczytuje dane z serwerów (niczego nie instaluje i nie odświeża cache apt) i zapisuje tabelę w pliku `stan_serwerow.md` w katalogu projektu.
 
 ```bash
 ansible-playbook -i inventory.yml 03_stan_serwerow.yml
